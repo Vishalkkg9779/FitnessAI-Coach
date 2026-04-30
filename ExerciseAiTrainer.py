@@ -238,7 +238,7 @@ class Exercise:
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2, cv2.LINE_AA)
 
     # Auto classify and count method with repetition counting logic
-    def auto_classify_and_count(self):
+    def auto_classify_and_count(self, weight=70.0, metrics_placeholders=None):
         stframe = st.empty()
         cap = cv2.VideoCapture(0)
         if not cap.isOpened():
@@ -257,13 +257,27 @@ class Exercise:
         detector = pm.posture_detector()
         pose = mp.solutions.pose.Pose()
 
+        update_interval = 0.1  # Throttling to 10 FPS to prevent Streamlit lag
+        last_update_time = time.time()
+        last_total_reps = -1
+        last_total_reps = -1
+
         while True:
+            current_time = time.time()
             ret, frame = cap.read()
             if not ret:
                 print("Error reading frame.")
                 break
 
-            landmarks = self.preprocess_frame(frame, pose)
+            detector.find_person(frame, draw=True)
+            landmark_list = detector.find_landmarks(frame, draw=True)
+
+            landmarks = []
+            if hasattr(detector, 'results') and detector.results and getattr(detector.results, 'pose_landmarks', None):
+                for idx in relevant_landmarks_indices:
+                    lm = detector.results.pose_landmarks.landmark[idx]
+                    landmarks.extend([lm.x, lm.y, lm.z])
+
             if len(landmarks) == len(relevant_landmarks_indices) * 3:
                 features = self.extract_features(landmarks)
                 if len(features) == 22:
@@ -276,7 +290,7 @@ class Exercise:
                 scaled_landmarks_window = self.scaler.transform(landmarks_window_np)
                 scaled_landmarks_window = scaled_landmarks_window.reshape(1, window_size, 22)
 
-                prediction = self.lstm_model.predict(scaled_landmarks_window)
+                prediction = self.lstm_model.predict_on_batch(scaled_landmarks_window)
 
                 if prediction.shape[1] != len(self.exercise_classes):
                     print(f"Unexpected prediction shape: {prediction.shape}")
@@ -295,8 +309,6 @@ class Exercise:
                 frame_count = 0
 
             # Repetition counting logic based on current prediction
-            detector.find_person(frame, draw=True)  # Ensuring landmarks are drawn on the frame
-            landmark_list = detector.find_landmarks(frame, draw=True)  # Change draw=False to draw=True
             if len(landmark_list) > 0:
                 if self.are_hands_joined(landmark_list, stop=True):
                     break  # Stop if hands are joined
@@ -338,13 +350,37 @@ class Exercise:
                 short_name = exercise_name_map.get(exercise, exercise)
                 draw_styled_text(frame, f"{short_name}: {count}", (10, (idx + 1) * vertical_spacing))
 
-            stframe.image(frame, channels='BGR', use_column_width=True)
+            if current_time - last_update_time >= update_interval:
+                if metrics_placeholders:
+                    reps_ph, cal_ph, wl_ph = metrics_placeholders
+                    total_reps = sum(counters.values())
+                    if total_reps != last_total_reps:
+                        total_calories = 0
+                        for ex, count in counters.items():
+                            total_calories += calculate_calories(ex, count, weight)
+                        weight_loss = calculate_weight_loss(total_calories)
+                        reps_ph.metric("Total Repetitions", total_reps)
+                        cal_ph.metric("Calories Burned", f"{total_calories:.2f} kcal")
+                        wl_ph.metric("Weight Loss Impact", f"{weight_loss*1000:.2f} g")
+                        last_total_reps = total_reps
+
+                stframe.image(frame, channels='BGR', use_container_width=True)
+                last_update_time = current_time
+
+            # Crucial: sleep to yield GIL and allow Streamlit to process WebSocket messages
+            time.sleep(0.01)
 
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
 
         cap.release()
         cv2.destroyAllWindows()
+        
+        for ex, count in counters.items():
+            if count > 0:
+                calories = calculate_calories(ex, count, weight)
+                weight_loss = calculate_weight_loss(calories)
+                save_workout_data(ex, count, calories, weight_loss)
     
     # Check if hands are joined together in a 'prayer' gesture
     def are_hands_joined(self, landmark_list, stop, is_video=False):
@@ -381,25 +417,25 @@ class Exercise:
                     cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 255, 255), 2, cv2.LINE_AA)
 
     # Define push-up method
-    def push_up(self, cap, is_video=False, counter=0, stage=None):
-        self.exercise_method(cap, is_video, count_repetition_push_up, counter=counter, stage=stage)
+    def push_up(self, cap, is_video=False, counter=0, stage=None, weight=70.0, exercise_type='Push Up', metrics_placeholders=None):
+        self.exercise_method(cap, is_video, count_repetition_push_up, counter=counter, stage=stage, weight=weight, exercise_type=exercise_type, metrics_placeholders=metrics_placeholders)
 
     # Define squat method
-    def squat(self, cap, is_video=False, counter=0, stage=None):
-        self.exercise_method(cap, is_video, count_repetition_squat, counter=counter, stage=stage)
+    def squat(self, cap, is_video=False, counter=0, stage=None, weight=70.0, exercise_type='Squat', metrics_placeholders=None):
+        self.exercise_method(cap, is_video, count_repetition_squat, counter=counter, stage=stage, weight=weight, exercise_type=exercise_type, metrics_placeholders=metrics_placeholders)
 
     # Define bicep curl method
-    def bicept_curl(self, cap, is_video=False, counter=0, stage_right=None, stage_left=None):
-        self.exercise_method(cap, is_video, count_repetition_bicep_curl, multi_stage=True, counter=counter, stage_right=stage_right, stage_left=stage_left)
+    def bicept_curl(self, cap, is_video=False, counter=0, stage_right=None, stage_left=None, weight=70.0, exercise_type='Bicept Curl', metrics_placeholders=None):
+        self.exercise_method(cap, is_video, count_repetition_bicep_curl, multi_stage=True, counter=counter, stage_right=stage_right, stage_left=stage_left, weight=weight, exercise_type=exercise_type, metrics_placeholders=metrics_placeholders)
 
     # Define shoulder press method
-    def shoulder_press(self, cap, is_video=False, counter=0, stage=None):
-        self.exercise_method(cap, is_video, count_repetition_shoulder_press, counter=counter, stage=stage)
+    def shoulder_press(self, cap, is_video=False, counter=0, stage=None, weight=70.0, exercise_type='Shoulder Press', metrics_placeholders=None):
+        self.exercise_method(cap, is_video, count_repetition_shoulder_press, counter=counter, stage=stage, weight=weight, exercise_type=exercise_type, metrics_placeholders=metrics_placeholders)
 
     # Generic exercise method
     # Generic exercise method
     # Generic exercise method
-    def exercise_method(self, cap, is_video, count_repetition_function, multi_stage=False, counter=0, stage=None, stage_right=None, stage_left=None):
+    def exercise_method(self, cap, is_video, count_repetition_function, multi_stage=False, counter=0, stage=None, stage_right=None, stage_left=None, weight=70.0, exercise_type=None, metrics_placeholders=None):
         if is_video:
             stframe = st.empty()
             detector = pm.posture_detector()
@@ -413,6 +449,7 @@ class Exercise:
             last_update_time = start_time
 
             update_interval = 0.1  # Update display every 100ms
+            last_counter = -1
 
             while cap.isOpened():
                 current_time = time.time()
@@ -443,12 +480,21 @@ class Exercise:
 
                             if self.are_hands_joined(landmark_list, stop=False, is_video=is_video):
                                 return
+                            
+                            if metrics_placeholders and counter != last_counter:
+                                reps_ph, cal_ph, wl_ph = metrics_placeholders
+                                calories = calculate_calories(exercise_type, counter, weight)
+                                weight_loss = calculate_weight_loss(calories)
+                                reps_ph.metric("Repetitions", counter)
+                                cal_ph.metric("Calories Burned", f"{calories:.2f} kcal")
+                                wl_ph.metric("Weight Loss Impact", f"{weight_loss*1000:.2f} g")
+                                last_counter = counter
 
                         self.repetitions_counter(img, counter)
 
                 # Update display at regular intervals
                 if current_time - last_update_time >= update_interval:
-                    stframe.image(img, channels='BGR', use_column_width=True)
+                    stframe.image(img, channels='BGR', use_container_width=True)
                     last_update_time = current_time
 
                 # Small sleep to prevent busy-waiting
@@ -459,13 +505,26 @@ class Exercise:
 
             cap.release()
             cv2.destroyAllWindows()
+            if counter > 0 and exercise_type is not None:
+                calories = calculate_calories(exercise_type, counter, weight)
+                weight_loss = calculate_weight_loss(calories)
+                save_workout_data(exercise_type, counter, calories, weight_loss)
+            if counter > 0 and exercise_type is not None:
+                calories = calculate_calories(exercise_type, counter, weight)
+                weight_loss = calculate_weight_loss(calories)
+                save_workout_data(exercise_type, counter, calories, weight_loss)
         else:
             # Original webcam exercise code
             stframe = st.empty()
             cap = cv2.VideoCapture(0)
             detector = pm.posture_detector()
+            
+            update_interval = 0.1
+            last_update_time = time.time()
+            last_counter = -1
 
             while cap.isOpened():
+                current_time = time.time()
                 ret, frame = cap.read()
                 if not ret:
                     break
@@ -483,10 +542,25 @@ class Exercise:
                         break
 
                 self.repetitions_counter(img, counter)
-                stframe.image(img, channels='BGR', use_column_width=True)
+                if current_time - last_update_time >= update_interval:
+                    if metrics_placeholders and counter != last_counter:
+                        reps_ph, cal_ph, wl_ph = metrics_placeholders
+                        calories = calculate_calories(exercise_type, counter, weight)
+                        weight_loss = calculate_weight_loss(calories)
+                        reps_ph.metric("Repetitions", counter)
+                        cal_ph.metric("Calories Burned", f"{calories:.2f} kcal")
+                        wl_ph.metric("Weight Loss Impact", f"{weight_loss*1000:.2f} g")
+                        last_counter = counter
+
+                    stframe.image(img, channels='BGR', use_container_width=True)
+                    last_update_time = current_time
 
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     break
 
             cap.release()
             cv2.destroyAllWindows()
+            if counter > 0 and exercise_type is not None:
+                calories = calculate_calories(exercise_type, counter, weight)
+                weight_loss = calculate_weight_loss(calories)
+                save_workout_data(exercise_type, counter, calories, weight_loss)

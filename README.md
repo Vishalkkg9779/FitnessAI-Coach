@@ -6,16 +6,12 @@ Datasets available at "https://www.kaggle.com/datasets/riccardoriccio/real-time-
 
 This project is based on the paper: "Real-Time Fitness Exercise Classification and Counting from Video Frames"
 
-Link to the paper: "https://arxiv.org/abs/2411.11548"
+
 
 Feel free to Contact me at: riccardopersonalmail@gmail.com
 
 LinkedIn: https://www.linkedin.com/in/riccardo-riccio-bb7163296/
 
-## Demo
-
-Watch the Fitness AI Coach in action:
-[![Watch the video](https://img.youtube.com/vi/GPmDPB1bSmc/maxresdefault.jpg)](https://www.youtube.com/watch?v=GPmDPB1bSmc)
 
 ---
 

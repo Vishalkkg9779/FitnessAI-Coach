@@ -30,17 +30,20 @@ def on_click_callback():
         
         # Set up the OpenAI API (pointing to Groq if you used the Groq key)
         api_key = os.getenv("GROQ_API_KEY") # Change to OPENAI_API_KEY if you bought one
-        openai.api_key = api_key
-        openai.api_base = "https://api.groq.com/openai/v1" # Delete this line if using real OpenAI
+        
+        client = openai.OpenAI(
+            api_key=api_key,
+            base_url="https://api.groq.com/openai/v1" # Delete this line if using real OpenAI
+        )
         
         # Get AI Response
-        response = openai.ChatCompletion.create(
-            model="llama3-8b-8192", # Change to "gpt-3.5-turbo" if using real OpenAI
+        response = client.chat.completions.create(
+            model="llama-3.1-8b-instant", # Change to "gpt-3.5-turbo" if using real OpenAI
             messages=st.session_state.messages,
             temperature=0
         )
         
-        llm_response = response.choices[0].message["content"]
+        llm_response = response.choices[0].message.content
         
         # Add AI response to state
         st.session_state.history.append(Message("ai", llm_response))
@@ -53,33 +56,42 @@ def chat_ui():
     initialize_session_state()
     st.title("Ask me anything about Fitness 🤖")
 
-    # Custom CSS (I updated the margins to match your Rigya project 'Theory' pill style)
+    # Custom CSS for Premium Chatbot
     custom_css = """
         <style>
+            .chat-row {
+                display: flex;
+                width: 100%;
+                margin-bottom: 15px;
+            }
+            .row-reverse {
+                flex-direction: row-reverse;
+            }
             .chat-bubble {
-                background-color: #f1f0f0;
-                padding: 8px 16px;
-                border-radius: 9999px; /* 'Theory' pill shape */
-                margin-bottom: 10px;
-                display: inline-block;
+                padding: 12px 18px;
+                border-radius: 15px;
+                max-width: 85%;
+                font-size: 15px;
+                line-height: 1.5;
                 word-wrap: break-word;
-                max-width: 60%;
-                color: black;
-                font-size: 14px;
+                white-space: pre-wrap;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.3);
             }
             .user-bubble {
-                background-color: #d0f0f0;
-                float: right;
-                clear: both;
+                background: linear-gradient(90deg, #00b8ff 0%, #00ffaa 100%);
+                color: #000000;
+                border-bottom-right-radius: 2px;
+                font-weight: 500;
             }
             .ai-bubble {
-                background-color: #f0f0f0;
-                float: left;
-                clear: both;
+                background-color: rgba(30, 41, 59, 0.9);
+                border: 1px solid rgba(0, 255, 170, 0.3);
+                color: #ffffff;
+                border-bottom-left-radius: 2px;
             }
             .chat-container {
-                overflow: hidden;
                 width: 100%;
+                padding: 10px 0;
             }
         </style>
     """
@@ -91,13 +103,15 @@ def chat_ui():
     with chat_placeholder:
         st.markdown('<div class="chat-container">', unsafe_allow_html=True)
         for chat in st.session_state.history:
-            bubble_class = "user-bubble" if chat.origin == "human" else "ai-bubble"
-            st.markdown(f'<div class="chat-bubble {bubble_class}">{chat.message}</div>', unsafe_allow_html=True)
+            is_user = chat.origin == "human"
+            row_class = "chat-row row-reverse" if is_user else "chat-row"
+            bubble_class = "user-bubble" if is_user else "ai-bubble"
+            st.markdown(f'<div class="{row_class}"><div class="chat-bubble {bubble_class}">{chat.message}</div></div>', unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
 
     with prompt_placeholder:
-        st.text_input("Chat", key="human_prompt")
-        st.form_submit_button("Submit", on_click=on_click_callback)
+        st.text_input("Message", placeholder="Type your message here...", key="human_prompt", label_visibility="collapsed")
+        st.form_submit_button("Send Message", on_click=on_click_callback)
 
 if __name__ == "__main__":
     chat_ui()
