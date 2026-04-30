@@ -4,14 +4,13 @@ This project is an AI-powered application that leverages Computer Vision, Pose E
 
 Datasets available at "https://www.kaggle.com/datasets/riccardoriccio/real-time-exercise-recognition-dataset".
 
-This project is based on the paper: "Real-Time Fitness Exercise Classification and Counting from Video Frames"
+This project is based on the paper: "Real-Time Fitness Exercise Classification and Counting from Video Frames and give daily track fitness and having chatboat for any query"
 
 
 
-Feel free to Contact me at: riccardopersonalmail@gmail.com
+Feel free to Contact me at: vishalkumargupta9779@gmail.com
 
-LinkedIn: https://www.linkedin.com/in/riccardo-riccio-bb7163296/
-
+LinkedIn: https://www.linkedin.com/in/vishal-kumar-gupta-040307276/
 
 ---
 
