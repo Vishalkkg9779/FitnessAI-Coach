@@ -4,18 +4,13 @@ This project is an AI-powered application that leverages Computer Vision, Pose E
 
 Datasets available at "https://www.kaggle.com/datasets/riccardoriccio/real-time-exercise-recognition-dataset".
 
-This project is based on the paper: "Real-Time Fitness Exercise Classification and Counting from Video Frames"
+This project is based on the paper: "Real-Time Fitness Exercise Classification and Counting from Video Frames and give daily track fitness and having chatboat for any query"
 
-Link to the paper: "https://arxiv.org/abs/2411.11548"
 
-Feel free to Contact me at: riccardopersonalmail@gmail.com
 
-LinkedIn: https://www.linkedin.com/in/riccardo-riccio-bb7163296/
+Feel free to Contact me at: vishalkumargupta9779@gmail.com
 
-## Demo
-
-Watch the Fitness AI Coach in action:
-[![Watch the video](https://img.youtube.com/vi/GPmDPB1bSmc/maxresdefault.jpg)](https://www.youtube.com/watch?v=GPmDPB1bSmc)
+LinkedIn: https://www.linkedin.com/in/vishal-kumar-gupta-040307276/
 
 ---
 
@@ -59,30 +54,67 @@ Watch the Fitness AI Coach in action:
 ## Getting Started
 
 ### Prerequisites
-- Python 3.7+ must be installed on your machine.
-- It's recommended to use a virtual environment to manage dependencies.
+- Python 3.9 - 3.11 is highly recommended.
+- A webcam (required for Webcam and Auto Classify modes).
 
-### Installation
+### Installation & Setup
 
-1. Clone the repository:
+1. **Clone the Repository:**
    ```bash
-   git clone https://github.com/yourusername/FitnessAI-Coach.git
+   git clone https://github.com/Vishalkkg9779/FitnessAI-Coach.git
    cd FitnessAI-Coach
+   ```
 
-2. Set up a virtual environment:
-
+2. **Set up a Virtual Environment:**
+   Creating a dedicated virtual environment ensures that the exact versions of packages like TensorFlow, MediaPipe, and OpenAI are loaded cleanly without system conflicts.
    ```bash
    python -m venv venv
-   source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
+   ```
 
-3. Install the required Python libraries:
+3. **Activate the Virtual Environment:**
+   Select the command based on your terminal/shell:
+   * **PowerShell:**
+     ```powershell
+     .\venv\Scripts\Activate.ps1
+     ```
+   * **Command Prompt (CMD):**
+     ```cmd
+     venv\Scripts\Activate
+     ```
+   * **Git Bash:**
+     ```bash
+     source venv/Scripts/activate
+     ```
 
+4. **Install Dependencies:**
+   With your environment activated, run:
    ```bash
    pip install -r requirements.txt
-4. Run the app:
+   ```
 
-   ```bash
-     streamlit run main.py
+5. **Configure API Keys (.env):**
+   The chatbot feature requires an API key to communicate. Create a file named `.env` in the root of the project directory and paste your API key:
+   ```env
+   GROQ_API_KEY=gsk_your_groq_api_key_here
+   ```
+
+---
+
+## Running the Application
+
+To start the application, it is highly recommended to run it using the virtual environment's Python interpreter. This prevents global environment paths (such as Anaconda) from shadowing your package search paths:
+
+* **In Git Bash:**
+  ```bash
+  ./venv/Scripts/python -m streamlit run main.py
+  ```
+
+* **In PowerShell or Command Prompt (Windows):**
+  ```powershell
+  .\venv\Scripts\python -m streamlit run main.py
+  ```
+
+Once run, you can view the Streamlit application in your default browser at `http://localhost:8501`.
       
 
 ## Overview of the WebApp
